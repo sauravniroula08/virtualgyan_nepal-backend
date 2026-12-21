@@ -29,7 +29,7 @@ interface StudentRecord extends RowDataPacket {
 const studentSchema = z.object({
   name: z.string().trim().min(1).max(120),
   email: z.string().trim().email().max(150),
-  password: z.string().min(12).max(72),
+  password: z.string().min(12, 'Password must be at least 12 characters.').max(72, 'Password must not exceed 72 characters.'),
   registration_no: z.string().trim().min(1).max(50),
   className: z.string().trim().min(1).max(120),
   academicYear: z.string().trim().min(1).max(20),
@@ -126,7 +126,9 @@ router.get('/students', async (req, res) => {
 router.post('/students', async (req, res) => {
   const parsed = studentSchema.safeParse(req.body)
   if (!parsed.success) {
-    res.status(400).json({ error: 'Provide valid student and login details.' })
+    res.status(400).json({
+      error: parsed.error.issues.map((issue) => `${issue.path.join('.') || 'request'}: ${issue.message}`).join(' '),
+    })
     return
   }
   const input = parsed.data
@@ -135,6 +137,24 @@ router.post('/students', async (req, res) => {
 
   try {
     await connection.beginTransaction()
+    const [existingUsers] = await connection.execute<Array<RowDataPacket & { user_id: number }>>(
+      'SELECT user_id FROM users WHERE email = ? LIMIT 1',
+      [input.email],
+    )
+    if (existingUsers[0]) {
+      await connection.rollback()
+      res.status(409).json({ error: 'This email is already in use. Enter a unique student email.' })
+      return
+    }
+    const [existingStudents] = await connection.execute<Array<RowDataPacket & { student_id: number }>>(
+      'SELECT student_id FROM students WHERE registration_no = ? LIMIT 1',
+      [input.registration_no],
+    )
+    if (existingStudents[0]) {
+      await connection.rollback()
+      res.status(409).json({ error: 'This student registration ID is already in use.' })
+      return
+    }
     const [classRows] = await connection.execute<Array<RowDataPacket & { class_id: number }>>(
       'SELECT class_id FROM classes WHERE class_name = ? AND section = ? AND academic_year = ? LIMIT 1',
       [classParts, section, input.academicYear],
@@ -264,8 +284,12 @@ router.patch('/students/:id/status', async (req, res) => {
 
 router.get('/teachers', async (_req, res) => {
   const [records] = await pool.query(
-    `SELECT u.user_id, u.full_name, u.email, u.phone, t.employee_code, t.department, t.qualification, t.hire_date
-     FROM teachers t JOIN users u ON u.user_id = t.user_id ORDER BY u.full_name`,
+    `SELECT u.user_id, u.full_name, u.email, u.phone, t.employee_code, t.department, t.qualification, t.hire_date,
+            ta.assigned_classroom, ta.academic_year
+     FROM teachers t
+     JOIN users u ON u.user_id = t.user_id
+     LEFT JOIN teacher_class_assignments ta ON ta.user_id = u.user_id
+     ORDER BY u.full_name`,
   )
   res.json({ records })
 })
@@ -280,6 +304,8 @@ router.post('/teachers', async (req, res) => {
     department: z.string().trim().max(100).default(''),
     qualification: z.string().trim().max(150).default(''),
     hire_date: z.string().date().optional().or(z.literal('')),
+    academic_year: z.string().trim().max(40).default(''),
+    assigned_classroom: z.string().trim().max(100).default(''),
   }).safeParse(req.body)
   if (!schema.success) {
     res.status(400).json({ error: 'Provide valid teacher and login details.' })
@@ -298,6 +324,13 @@ router.post('/teachers', async (req, res) => {
       'INSERT INTO teachers (user_id, employee_code, department, qualification, hire_date) VALUES (?, ?, ?, ?, ?)',
       [userResult.insertId, input.employee_code, input.department || null, input.qualification || null, input.hire_date || null],
     )
+    if (input.assigned_classroom && input.academic_year) {
+      await connection.execute(
+        `INSERT INTO teacher_class_assignments (user_id, academic_year, assigned_classroom)
+         VALUES (?, ?, ?)`,
+        [userResult.insertId, input.academic_year, input.assigned_classroom],
+      )
+    }
     await connection.commit()
     res.status(201).json({ message: 'Teacher saved.' })
   } catch (error) {

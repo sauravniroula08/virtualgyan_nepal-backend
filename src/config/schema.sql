@@ -21,3 +21,15 @@ CREATE TABLE IF NOT EXISTS academic_years (
   PRIMARY KEY (academic_year),
   CONSTRAINT academic_year_dates_valid CHECK (end_date >= start_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS teacher_class_assignments (
+  assignment_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  academic_year VARCHAR(40) NOT NULL,
+  assigned_classroom VARCHAR(100) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (assignment_id),
+  UNIQUE KEY teacher_class_assignment_user_unique (user_id),
+  INDEX teacher_class_assignment_user_idx (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

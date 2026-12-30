@@ -60,3 +60,11 @@ data, student listing and management, and GET/POST endpoints under
 `/examinations`, `/notices`, and `/audit-logs`. Run `npm run db:schema` after
 updating the backend to ensure the academic-years table exists; the schema
 script uses `CREATE TABLE IF NOT EXISTS` and does not clear existing rows.
+
+## Student API
+
+The student API requires an authenticated student account:
+
+- `GET /api/student/dashboard` — returns the student profile, dashboard KPI
+  data, recent notices, upcoming examinations, and empty placeholders for
+  features whose tables are not implemented yet.

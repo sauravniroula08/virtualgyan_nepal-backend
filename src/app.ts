@@ -6,6 +6,7 @@ import { env } from './config/env.js'
 import { testDbConnection } from './config/db.js'
 import adminRoutes from './routes/adminRoutes.js'
 import authRoutes from './routes/authRoutes.js'
+import studentRoutes from './routes/studentRoutes.js'
 
 const app = express()
 
@@ -49,6 +50,7 @@ app.get('/api/health', async (_req, res) => {
 
 app.use('/api/auth', authRoutes)
 app.use('/api/admin', adminRoutes)
+app.use('/api/student', studentRoutes)
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (res.headersSent) {

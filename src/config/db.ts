@@ -1,5 +1,6 @@
 import mysql from 'mysql2/promise'
 import type { RowDataPacket } from 'mysql2'
+import { readFileSync } from 'node:fs'
 import { env } from './env.js'
 
 interface DatabaseRow extends RowDataPacket {
@@ -12,6 +13,15 @@ export const pool = mysql.createPool({
   user: env.DB_USER,
   password: env.DB_PASSWORD,
   database: env.DB_NAME,
+  allowPublicKeyRetrieval: env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL,
+  ...(env.DB_SSL_CA_PATH
+    ? {
+        ssl: {
+          ca: readFileSync(env.DB_SSL_CA_PATH),
+          rejectUnauthorized: true,
+        },
+      }
+    : {}),
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,

@@ -7,8 +7,14 @@ Express 5 + TypeScript backend with MySQL-backed authentication.
 1. Install dependencies with `npm install`.
 2. Keep the existing `.env` file and make sure it contains the backend
    settings `NODE_ENV`, `PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`,
-   `DB_NAME`, `CLIENT_ORIGIN`, and `JWT_SECRET`. Do not replace existing
-   Supabase or Cloudinary settings.
+   `DB_NAME`, `CLIENT_ORIGIN`, and `JWT_SECRET`. For a MySQL server configured
+   with TLS, also set `DB_SSL_CA_PATH` to the absolute path of its trusted CA
+   certificate. The backend verifies the server certificate when this setting
+   is present. If TLS is unavailable and the MySQL account uses
+   `sha256_password`, set `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` only on a trusted
+   network; this accepts the risk of retrieving the RSA key without TLS. The
+   setting defaults to `false`. Do not replace existing Supabase or Cloudinary
+   settings.
 3. Generate a JWT secret locally:
 
    ```powershell
